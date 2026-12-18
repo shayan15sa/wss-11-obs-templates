@@ -23,7 +23,8 @@ Persian talks have no subtitle box, so their camera and slide boxes are larger.
 
 Also writes the online round table (online_roundtable.py): online-templates/2000-round-table/OBS-2000-round-table.json
   1 Starting Soon · 2 WSS-11 + Sponsors · 3 Round Table · 4 Round Table (no name tags)
-  5 Be Right Back · 6 Thank You, Sponsors · 7 Goodbye
+  5 Panelists only · 6 Panelists only (no name tags)   (for when the host's camera is off)
+  7 Be Right Back · 8 Thank You, Sponsors · 9 Goodbye
   Inputs: Host camera (window) · Panelist 1-4 (window) · Background music
 """
 import argparse, json, pathlib
@@ -123,16 +124,20 @@ def roundtable_collection(root, platform):
                           {"is_local_file": True, "local_file": "", "looping": True,
                            "restart_on_activate": False, "close_when_inactive": False}, volume=0.1))
     cams = [(src, *geo[:4], "fill") for src, geo in zip(PAN + [HOST], rt.PANELISTS + [rt.HOST])]
+    panelists = cams[:4]  # same holes as with the host, so switching scenes moves no camera
     t = f"online-templates/{R['folder']}"
 
     scene("1 Starting Soon", [(img("Overlay · Starting Soon", "png/01-starting-soon.png"),), (MUSIC,)])
     scene("2 WSS-11 + Sponsors", [(img("Overlay · WSS-11 + Sponsors", "png/01b-starting-soon-still.png"),), (MUSIC,)])
     scene("3 Round Table", cams + [(img("Overlay · Round Table", f"{t}/roundtable.png"),)])
     scene("4 Round Table (no name tags)", cams + [(img("Overlay · Round Table, no names", f"{t}/roundtable-no-names.png"),)])
-    scene("5 Be Right Back", [(img("Overlay · Be Right Back", "png/10a-be-right-back.png"),), (MUSIC,)])
-    scene("6 Thank You, Sponsors", [(img("Overlay · Thank You, Sponsors", "png/sponsor-thanks/thank-sponsors.png"),),
+    scene("5 Panelists only", panelists + [(img("Overlay · Panelists only", f"{t}/roundtable-panelists.png"),)])
+    scene("6 Panelists only (no name tags)", panelists + [
+        (img("Overlay · Panelists only, no names", f"{t}/roundtable-panelists-no-names.png"),)])
+    scene("7 Be Right Back", [(img("Overlay · Be Right Back", "png/10a-be-right-back.png"),), (MUSIC,)])
+    scene("8 Thank You, Sponsors", [(img("Overlay · Thank You, Sponsors", "png/sponsor-thanks/thank-sponsors.png"),),
                                     (MUSIC,)])
-    scene("7 Goodbye", [(img("Overlay · Goodbye", "png/10b-thank-you.png"),), (MUSIC,)])
+    scene("9 Goodbye", [(img("Overlay · Goodbye", "png/10b-thank-you.png"),), (MUSIC,)])
 
     first = scenes[0]["name"]
     return R["folder"], {

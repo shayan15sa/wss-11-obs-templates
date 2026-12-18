@@ -8,8 +8,11 @@ windows into the holes of this overlay. Names, title and host come from
 data/online_round_table.json (an empty host shows just "Host").
 
 Output: online-templates/<folder>/
-    roundtable.png              2x2 panelist cameras + host camera + round-table panel
-    roundtable-no-names.png     same, without the name tags on the cameras
+    roundtable.png                        2x2 panelist cameras + host camera + round-table panel
+    roundtable-no-names.png               same, without the name tags on the cameras
+    roundtable-panelists.png              the 4 panelists only (for when the host's camera is off):
+                                          same panelist holes, the panel takes the whole right column
+    roundtable-panelists-no-names.png     same, without the name tags
 Previews with placeholder cameras go to online-templates/preview/<folder>/.
 Held in Persian, so there is no subtitle box.
 """
@@ -25,6 +28,7 @@ CH = (BOTTOM - TOP - G) // 2           # 443
 PANELISTS = [(G + c * (CW + G), TOP + r * (CH + G), CW, CH, 16) for r in (0, 1) for c in (0, 1)]
 HOST = (1456, TOP, 440, 330, 16)
 PANEL = (1456, TOP + 330 + G, 440, BOTTOM - (TOP + 330 + G))
+PANEL_FULL = (1456, TOP, 440, BOTTOM - TOP)   # panelists-only version: no host camera
 
 
 def title_size(t):
@@ -32,8 +36,8 @@ def title_size(t):
     return 34 if n <= 40 else 30 if n <= 60 else 27 if n <= 80 else 24
 
 
-def panel():
-    px, py, pw, ph = PANEL
+def panel(rect=PANEL):
+    px, py, pw, ph = rect
     host = R["host"]
     names = "".join(f'<div style="font-size:20px;font-weight:700;line-height:1.25;margin-top:8px">{n}</div>'
                     for n in R["panelists"])
@@ -52,29 +56,33 @@ def panel():
 </div>"""
 
 
-def body(tags=True):
-    out = ot.base(PANELISTS + [HOST], [PANEL]) + panel()
+def body(tags=True, host=True):
+    cams, rect = (PANELISTS + [HOST], PANEL) if host else (PANELISTS, PANEL_FULL)
+    out = ot.base(cams, [rect]) + panel(rect)
     if tags:
         for (x, y, cw, ch, _), name in zip(PANELISTS, R["panelists"]):
             out += w.cam_tag(x + 24, y + ch - 58, name)
+    if tags and host:
         hx, hy, hw, hh, _ = HOST
         out += w.cam_tag(hx + 24, hy + hh - 58, f"Host · {R['host']}" if R["host"] else "Host")
     return out
 
 
-def placeholders():
+def placeholders(host=True):
     return ("".join(b.ph(*p[:4], f"Panelist {i + 1}", 16) for i, p in enumerate(PANELISTS))
-            + b.ph(*HOST[:4], "Host", 16))
+            + (b.ph(*HOST[:4], "Host", 16) if host else ""))
 
 
 def main():
     out, prev, sd = ot.OUT / R["folder"], ot.OUT / "preview" / R["folder"], b.ROOT / "scenes"
     out.mkdir(parents=True, exist_ok=True)
     prev.mkdir(parents=True, exist_ok=True)
-    for name, tags in (("roundtable", True), ("roundtable-no-names", False)):
+    for name, tags, host in (("roundtable", True, True), ("roundtable-no-names", False, True),
+                             ("roundtable-panelists", True, False), ("roundtable-panelists-no-names", False, False)):
         stem = f"online-rt-{name}"
-        (sd / f"{stem}.html").write_text(b.page(body(tags), False), encoding="utf-8")
-        (sd / f"{stem}.preview.html").write_text(b.page(placeholders() + body(tags), False), encoding="utf-8")
+        (sd / f"{stem}.html").write_text(b.page(body(tags, host), False), encoding="utf-8")
+        (sd / f"{stem}.preview.html").write_text(b.page(placeholders(host) + body(tags, host), False),
+                                                 encoding="utf-8")
         b.render(sd / f"{stem}.html", out / f"{name}.png")
         b.render(sd / f"{stem}.preview.html", prev / f"{name}.png")
         print("rendered", f"{R['folder']}/{name}.png")
